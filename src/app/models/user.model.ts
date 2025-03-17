@@ -12,6 +12,15 @@ const getOne = async (id: number): Promise<User[] | null> => {
     return rows;
 };
 
+const findByEmail = async (email: string): Promise<User | null> => {
+    Logger.info(`Fetching user with email ${email}`);
+    const conn = await getPool().getConnection();
+    const query = 'SELECT * FROM user WHERE email = ?';
+    const [rows]: [User[]] = await conn.query(query, [email]);
+    await conn.release();
+    return rows.length > 0 ? rows[0] : null;
+};
+
 const insert = async (email: string, firstName: string, lastName: string, password: string, imageFilename: string | null = null): Promise<ResultSetHeader> => {
     Logger.info(`Adding new user: ${email}`);
     const conn = await getPool().getConnection();
@@ -35,4 +44,4 @@ const remove = async (id: number): Promise<ResultSetHeader> => {
     return result;
 };
 
-export { getOne, insert, alter, remove };
+export { getOne, insert, alter, remove, findByEmail };

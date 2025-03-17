@@ -22,8 +22,14 @@ const register = async (req: Request, res: Response): Promise<void> => {
             res.status(400).json({ error: validation });
             return;
         }
-        // Insert data
         const { email, firstName, lastName, password, imageFilename } = req.body;
+        // Check email already in use
+        const existingUser = await users.findByEmail(email);
+        if (existingUser) {
+            res.status(403).json({ error: 'Email must not be returned' });
+            return;
+        }
+        // Insert data
         const hashedPassword = await hash(password);
         const result = await users.insert(email, firstName, lastName, hashedPassword, imageFilename || null);
         res.status(201).send({
@@ -69,17 +75,11 @@ const view = async (req: Request, res: Response): Promise<void> => {
             res.status(404).send('User not found');
         } else {
             const user = result[0];
-            // res.status(200).send(user);
 
-            // res.status(200).send({
-            //     "firstName": user.firstName,
-            //     "lastName": user.lastName,
-            //     "email": user.email
-            // });
             res.status(200).send({
-                "firstName": user.firstName,
-                "lastName": user.lastName,
-                "email": user.email
+                firstName: user.first_name,
+                lastName: user.last_name,
+                email: user.email
             });
         }
     } catch (err) {

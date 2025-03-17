@@ -10,15 +10,15 @@ type User = {
     /**
      * User's first name as entered when created
      */
-    firstName: string;
+    first_name: string;
     /**
      * User's last name as entered when created
      */
-    lastName: string;
+    last_name: string;
     /**
      * User's image filename as entered when created - default to NULL
      */
-    imageFilename: string;
+    image_filename: string;
     /**
      * User's hashed password as entered when created
      */
