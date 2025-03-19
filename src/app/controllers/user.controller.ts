@@ -96,10 +96,10 @@ const view = async (req: Request, res: Response): Promise<void> => {
     Logger.http(`GET single user id: ${req.params.id}`);
     const id = req.params.id;
     try {
-        // Validation
-        const validation = await validate(schemas.user_login, req.body);
+        // // Validation
+        const validation = await validate(schemas.user_edit, req.body);
         if (validation !== true) {
-            res.status(400).json({ error: validation });
+            res.status(400).json({ error: "Bad Request" });
             return;
         }
         // Get result user
@@ -110,9 +110,8 @@ const view = async (req: Request, res: Response): Promise<void> => {
         }
         const user = result[0];
         const authToken = req.header("X-Authorization");
-        const authenticatedUser = authToken ? await users.findByAuthToken(authToken) : null;
-        const userId = parseInt(req.params.id, 10);
-        if (authenticatedUser && authenticatedUser.id === userId) {
+        const userToken = await users.getAuthToken(user.id);
+        if (userToken === authToken) {
             res.status(200).send({
                 firstName: user.first_name,
                 lastName: user.last_name,

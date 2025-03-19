@@ -26,5 +26,5 @@ type User = {
     /**
      * User's authenticating token as entered when created - default to NULL
      */
-    authToken: string;
+    auth_token: string;
 };

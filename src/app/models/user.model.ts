@@ -38,13 +38,13 @@ const storeAuthToken = async (userId: number, token: string): Promise<void> => {
     await conn.release();
 };
 
-const findByAuthToken = async (authToken: string): Promise<User | null> => {
-    Logger.info(`Fetching user by auth token`);
+const getAuthToken = async (userId: number): Promise<string | null> => {
+    Logger.info(`Retrieving auth token for user ID ${userId}`);
     const conn = await getPool().getConnection();
-    const query = 'SELECT * FROM user WHERE auth_token = ?';
-    const [rows]: [User[]] = await conn.query(query, [authToken]);
+    const query = 'SELECT auth_token FROM user WHERE id = ?';
+    const [rows] = await conn.query(query, [userId]);
     await conn.release();
-    return rows.length > 0 ? rows[0] : null;
+    return rows[0].auth_token;
 };
 
 const alter = async (): Promise<any> => {
@@ -60,4 +60,4 @@ const remove = async (id: number): Promise<ResultSetHeader> => {
     return result;
 };
 
-export { getOne, insert, alter, remove, findByEmail, storeAuthToken, findByAuthToken };
+export { getOne, insert, alter, remove, findByEmail, storeAuthToken, getAuthToken };
