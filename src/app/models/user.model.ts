@@ -47,6 +47,16 @@ const getAuthToken = async (userId: number): Promise<string | null> => {
     return rows[0].auth_token;
 };
 
+const getUserByAuthToken = async (token: string): Promise<any | null> => {
+    Logger.info(`Retrieving user for auth token`);
+    const conn = await getPool().getConnection();
+    const query = 'SELECT id, first_name, last_name, email FROM user WHERE auth_token = ?';
+    const [rows] = await conn.query(query, [token]);
+    await conn.release();
+    return rows[0];
+};
+
+
 const alter = async (): Promise<any> => {
     return null;
 };
@@ -60,4 +70,4 @@ const remove = async (id: number): Promise<ResultSetHeader> => {
     return result;
 };
 
-export { getOne, insert, alter, remove, findByEmail, storeAuthToken, getAuthToken };
+export { getOne, insert, alter, remove, findByEmail, storeAuthToken, getAuthToken, getUserByAuthToken };

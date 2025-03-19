@@ -82,13 +82,25 @@ const login = async (req: Request, res: Response): Promise<void> => {
 };
 
 const logout = async (req: Request, res: Response): Promise<void> => {
+    Logger.http(`POST log out attempt`);
     try {
-        res.statusMessage = "Not Implemented";
-        res.status(501).send();
+        // Only authorized users can log out
+        const authToken = req.header("X-Authorization");
+        if (!authToken) {
+            res.status(401).json({ error: "Unauthorized. Cannot log out if you are not authenticated" });
+            return;
+        }
+        // Find user by authToken
+        const user = await users.getUserByAuthToken(authToken);
+        if (!user) {
+            res.status(401).json({ error: "Unauthorized. Invalid auth token" });
+            return;
+        }
+        await users.storeAuthToken(user.id, null);
+        res.status(200).json({ message: "OK" });
     } catch (err) {
         Logger.error(err);
-        res.statusMessage = "Internal Server Error";
-        res.status(500).send();
+        res.status(500).json({ error: "Internal Server Error" });
     }
 }
 
