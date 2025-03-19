@@ -142,13 +142,65 @@ const view = async (req: Request, res: Response): Promise<void> => {
 }
 
 const update = async (req: Request, res: Response): Promise<void> => {
+    Logger.http(`PATCH update user details: ${JSON.stringify({
+        email: req.body.email,
+        firstName: req.body.firstName,
+        lastName: req.body.lastName,
+        password: req.body.password,
+        currentPassword: req.body.currentPassword
+    })}`);
     try {
-        res.statusMessage = "Not Implemented";
-        res.status(501).send();
+        // Validate request body
+        const validation = await validate(schemas.user_edit, req.body);
+        if (validation !== true) {
+            res.statusMessage = `Bad Request: ${validation.toString()}`;
+            res.status(400).json({error: "Bad request."});
+            return;
+        }
+        const {email, firstName, lastName, password, currentPassword} = req.body;
+        const id = Number(req.params.id);
+        if (!id || isNaN(Number(id))) {
+            res.status(400).json({error: "Bad request."});
+            return;
+        }
+        // Ensure `currentPassword` and password are provided if changing password
+        if ((!currentPassword && password) || (currentPassword && !password)) {
+            res.status(400).json({error: "Bad request."});
+            return;
+        }
+        const authToken = req.header("X-Authorization");
+        if (!authToken) {
+            res.status(401).json({error: "Unauthorized or Invalid currentPassword"});
+            return;
+        }
+        // Can not edit another user's information
+        const user = await users.getUserByAuthToken(authToken);
+        if (!user || user.id !== id) {
+            res.status(403).json({ error: "Can not edit another user's information" });
+            return;
+        }
+        // Email is already in use
+        const existingUser = await users.findByEmail(email);
+        if (existingUser) {
+            res.status(403).json({error: 'Email is already in use'});
+            return;
+        }
+        // Identical current and new passwords
+        if (password !== undefined && currentPassword !== undefined && password === currentPassword) {
+            if (password === currentPassword) {
+                res.status(403).json({error: 'Identical current and new passwords'});
+                return;
+            }
+        }
+        const result = await users.alter(user.id, email, firstName, lastName, password);
+        if (result.affectedRows === 0) {
+            res.status(404).send({error: 'Not Found'});
+        } else {
+            res.status(200).json({ message: "OK" });
+        }
     } catch (err) {
         Logger.error(err);
-        res.statusMessage = "Internal Server Error";
-        res.status(500).send();
+        res.status(500).send("Internal Server Error");
     }
 }
 

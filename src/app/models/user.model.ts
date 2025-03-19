@@ -56,9 +56,21 @@ const getUserByAuthToken = async (token: string): Promise<any | null> => {
     return rows[0];
 };
 
-
-const alter = async (): Promise<any> => {
-    return null;
+const alter = async (id: number, email: string, firstName: string, lastName: string, password: string): Promise<ResultSetHeader> => {
+    Logger.info(`Updating user ${id}`);
+    const conn = await getPool().getConnection();
+    let query;
+    let values;
+    if (password) {
+        query = 'UPDATE user SET first_name = ?, last_name = ?, email = ?, password = ? WHERE id = ?';
+        values = [firstName, lastName, email, password, id];
+    } else {
+        query = 'UPDATE user SET first_name = ?, last_name = ?, email = ? WHERE id = ?';
+        values = [firstName, lastName, email, id];
+    }
+    const [result] = await conn.query(query, values);
+    await conn.release();
+    return result;
 };
 
 const remove = async (id: number): Promise<ResultSetHeader> => {
