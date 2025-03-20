@@ -26,6 +26,7 @@ const getImage = async (req: Request, res: Response): Promise<void> => {
                 mimeType = 'image/png';
                 break;
             case '.jpeg':
+            case '.jpg':
                 mimeType = 'image/jpeg';
                 break;
             case '.gif':
