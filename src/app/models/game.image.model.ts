@@ -22,4 +22,13 @@ const setImage = async (gameId: number, imageFilename: string): Promise<any> => 
     return result;
 };
 
-export { getImageByGameId, setImage };
+const getGameCreatorId = async (gameId: number) => {
+    Logger.info(`Fetching creator ID for game ID ${gameId}`);
+    const conn = await getPool().getConnection();
+    const query = 'SELECT creator_id FROM game WHERE id = ?';
+    const [rows] = await conn.query(query, [gameId]);
+    await conn.release();
+    return rows[0];
+};
+
+export { getImageByGameId, setImage, getGameCreatorId };

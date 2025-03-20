@@ -89,9 +89,7 @@ const setImage = async (req: Request, res: Response): Promise<void> => {
                 res.status(400).json({ error: "Bad Request. Invalid image supplied (possibly incorrect file type)" });
                 return;
         }
-        // Generate a filename based on userId or some unique identifier
         const imageFilename = `user_${userId}${fileExtension}`;
-        // Save the raw image data to a file
         const uploadDir = path.join(__dirname, 'uploads');
         const filePath = path.join(uploadDir, imageFilename);
         if (!fs.existsSync(uploadDir)) {
@@ -101,11 +99,11 @@ const setImage = async (req: Request, res: Response): Promise<void> => {
         const userImage = await usersImage.getImageByUserId(userId);
         if (userImage !== null) {
             // User already has an image, so update the image filename
-            await usersImage.setImage(userId, imageFilename); // Save only the filename in the DB
+            await usersImage.setImage(userId, imageFilename);
             res.status(200).json({ message: "OK. Image updated", "Content-Type": contentType });
         } else {
             // User does not have an image, so set the new image filename
-            await usersImage.setImage(userId, imageFilename); // Save only the filename in the DB
+            await usersImage.setImage(userId, imageFilename);
             res.status(201).json({ message: "Created. New image created", "Content-Type": contentType });
         }
     } catch (err) {

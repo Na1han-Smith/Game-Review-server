@@ -13,7 +13,6 @@ const getImageByUserId = async (userId: number) => {
     return rows[0];
 };
 
-
 const removeImageByUserId = async (userId: number) => {
     Logger.info(`Delete image for user ID ${userId}`);
     const conn = await getPool().getConnection();
