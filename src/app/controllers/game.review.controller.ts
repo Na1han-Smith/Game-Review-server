@@ -2,6 +2,8 @@ import {Request, Response} from "express";
 import Logger from "../../config/logger";
 import * as gameReview from '../models/game.review.model';
 import * as users from '../models/user.model';
+import {validate} from "../services/validator";
+import * as schemas from "../resources/schemas.json";
 
 const getGameReviews = async (req: Request, res: Response): Promise<void> => {
     try {
@@ -31,11 +33,12 @@ const addGameReview = async(req: Request, res: Response): Promise<void> => {
         const gameId = parseInt(req.params.id, 10);
         const rating = req.body.rating;
         const review = req.body.review;
-        if (isNaN(gameId) || (rating > 10) || (rating < 1)) {
-            res.status(400).json({ error: "Bad request." });
+        const validation = await validate(schemas.game_review_post, req.body);
+        if (validation !== true) {
+            res.status(400).json({ error: "Bad Request." });
             return;
         }
-        if (review && review.length > 512) {
+        if (isNaN(gameId)) {
             res.status(400).json({ error: "Bad request." });
             return;
         }
