@@ -2,6 +2,7 @@ import { getPool } from '../../config/db';
 import Logger from '../../config/logger';
 import { ResultSetHeader } from 'mysql2';
 
+
 const getOne = async (id: number): Promise<User[] | null> => {
     Logger.info(`Fetching user with ID ${id}`);
     const conn = await getPool().getConnection();

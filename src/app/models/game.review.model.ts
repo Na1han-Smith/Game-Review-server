@@ -2,6 +2,7 @@ import { getPool } from '../../config/db';
 import Logger from '../../config/logger';
 import { ResultSetHeader } from 'mysql2';
 
+
 const getGameReviews = async (gameId: number): Promise<{
     reviewerId: number;
     reviewerFirstName: string;

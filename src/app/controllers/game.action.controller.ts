@@ -2,9 +2,6 @@ import {Request, Response} from "express";
 import Logger from "../../config/logger";
 import * as gameAction from '../models/game.action.model';
 import * as users from '../models/user.model';
-import {validate} from "../services/validator";
-import * as schemas from "../resources/schemas.json";
-import {addWishlist, getWishlist, removeWishlist} from "../models/game.action.model";
 
 
 const addGameToWishlist = async(req: Request, res: Response): Promise<void> => {
@@ -36,6 +33,7 @@ const addGameToWishlist = async(req: Request, res: Response): Promise<void> => {
         }
         await gameAction.addWishlist(gameId, user.id);
         res.status(200).send({message: "OK"});
+        return;
     } catch (err) {
         Logger.error(err);
         res.statusMessage = "Internal Server Error";
@@ -68,6 +66,7 @@ const removeGameFromWishlist = async(req: Request, res: Response): Promise<void>
         }
         await gameAction.removeWishlist(gameId, user.id);
         res.status(200).send({message: "OK"});
+        return;
     } catch (err) {
         Logger.error(err);
         res.statusMessage = "Internal Server Error";
@@ -103,6 +102,7 @@ const addGameToOwned = async(req: Request, res: Response): Promise<void> => {
         }
         await gameAction.addOwned(gameId, user.id);
         res.status(200).send({message: "OK"});
+        return;
     } catch (err) {
         Logger.error(err);
         res.statusMessage = "Internal Server Error";

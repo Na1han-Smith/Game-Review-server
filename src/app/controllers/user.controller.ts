@@ -7,6 +7,7 @@ import { hash } from '../services/passwords';
 import { compare } from '../services/passwords';
 import crypto from "crypto";
 
+
 const register = async (req: Request, res: Response): Promise<void> => {
     Logger.http(`POST create a user with: ${JSON.stringify({
         email: req.body.email,

@@ -5,6 +5,7 @@ import * as users from '../models/user.model';
 import {validate} from "../services/validator";
 import * as schemas from "../resources/schemas.json";
 
+
 const getGameReviews = async (req: Request, res: Response): Promise<void> => {
     try {
         const gameId = parseInt(req.params.id, 10);
@@ -13,8 +14,8 @@ const getGameReviews = async (req: Request, res: Response): Promise<void> => {
             return;
         }
         const game = await gameReview.getOne(gameId);
-        if (!game[0]) {
-            res.status(404).json({ error: "Not Found. No game found with id" });
+        if (isNaN(gameId)) {
+            res.status(400).json({ error: "Bad request." });
             return;
         }
         const gameReviews = await gameReview.getGameReviews(gameId);
