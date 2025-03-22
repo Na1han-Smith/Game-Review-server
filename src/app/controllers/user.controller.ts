@@ -49,11 +49,11 @@ const login = async (req: Request, res: Response): Promise<void> => {
     try {
         const { email, password } = req.body;
         // Validate request body
-        const validation = await validate(schemas.user_login, req.body);
-        if (validation !== true) {
-            res.status(400).json({ error: "Bad Request. Invalid information" });
-            return;
-        }
+            const validation = await validate(schemas.user_login, req.body);
+            if (validation !== true) {
+                res.status(400).json({ error: "Bad Request. Invalid information" });
+                return;
+            }
         // Check if user exists
         const user = await users.findByEmail(email);
         if (!user) {
