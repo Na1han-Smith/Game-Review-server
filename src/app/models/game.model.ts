@@ -20,6 +20,16 @@ const getPlatforms = async (): Promise<Platform[] | null> => {
     return rows;
 };
 
+const getGameForPlatform = async (platformId: number): Promise<any | null> => {
+    const conn = await getPool().getConnection();
+    const query = `
+        SELECT * FROM game_platforms
+        WHERE platform_id = ?`;
+    const [rows] = await conn.query(query, [platformId]);
+    await conn.release();
+    return rows.length > 0 ? rows[0] : null;
+};
+
 const removeGame = async (gameId: number): Promise<void> => {
     const conn = await getPool().getConnection();
     const query = 'DELETE FROM game WHERE game_id = ?';
@@ -57,15 +67,36 @@ WHERE id = ?`;
     return result;
 };
 
+const newGame = async (userId: number, title: string, description: string, price: number, genreId: number): Promise<any> => {
+    Logger.info(`Creating new game`);
+    const conn = await getPool().getConnection();
+    const query = `
+INSERT INTO game (title, description, creation_date, creator_id, genre_id, price)
+VALUES (?, ?, NOW(), ?, ?, ?)`;
+    const [result] = await conn.query(query, [title, description, userId, genreId, price]);
+    await conn.release();
+    return result.insertId;
+};
+
+const newPlatformIds = async (gameId: number, platformIds: number[]): Promise<any> => {
+    Logger.info(`Associating platforms with game ID ${gameId}`);
+    const conn = await getPool().getConnection();
+    if (platformIds.length > 0) {
+        const values = platformIds.map(id => [gameId, id]);
+        await conn.query(`INSERT INTO game_platforms (game_id, platform_id) VALUES ?`, [values]);
+    }
+    await conn.release();
+};
+
 const setPlatformIds = async (gameId: number, platformIds: number[]): Promise<any> => {
     Logger.info(`Updating platforms for game ID ${gameId}`);
     const conn = await getPool().getConnection();
     // Delete existing platform associations
-    await conn.query(`DELETE FROM game_platform WHERE game_id = ?`, [gameId]);
+    await conn.query(`DELETE FROM game_platforms WHERE game_id = ?`, [gameId]);
     // Insert new platform associations
     if (platformIds.length > 0) {
         const values = platformIds.map(id => [gameId, id]);
-        await conn.query(`INSERT INTO game_platform (game_id, platform_id) VALUES ?`, [values]);
+        await conn.query(`INSERT INTO game_platforms (game_id, platform_id) VALUES ?`, [values]);
     }
     await conn.release();
 };
@@ -75,6 +106,15 @@ const getGameByTitle = async (title: string): Promise<Game | null> => {
     const conn = await getPool().getConnection();
     const query = 'SELECT * FROM game WHERE title = ?';
     const [rows]: [Game[]] = await conn.query(query, [title]);
+    await conn.release();
+    return rows.length > 0 ? rows[0] : null;
+};
+
+const getGameByGenre = async (genreId: number): Promise<Game | null> => {
+    Logger.info(`Checking for game with genreId: ${genreId}`);
+    const conn = await getPool().getConnection();
+    const query = 'SELECT * FROM game WHERE genre_id = ?';
+    const [rows]: [Game[]] = await conn.query(query, [genreId]);
     await conn.release();
     return rows.length > 0 ? rows[0] : null;
 };
@@ -147,4 +187,4 @@ const getGameInfo = async (gameId: number): Promise<any | null> => {
     };
 };
 
-export { getGenres, getPlatforms, removeGame, getGame, getReview, setGame, getGameByTitle, setPlatformIds, getGameInfo };
+export { getGenres, getPlatforms, removeGame, getGame, getReview, setGame, getGameByTitle, setPlatformIds, getGameInfo, getGameByGenre, newGame, newPlatformIds, getGameForPlatform };

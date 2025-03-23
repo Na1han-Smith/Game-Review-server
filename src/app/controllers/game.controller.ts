@@ -42,8 +42,41 @@ const getGame = async(req: Request, res: Response): Promise<void> => {
 
 const addGame = async(req: Request, res: Response): Promise<void> => {
     try {
-        res.statusMessage = "Not Implemented";
-        res.status(501).send();
+        const authToken = req.header("X-Authorization");
+        const validation = await validate(schemas.game_post, req.body);
+        if (!authToken || authToken === "NOT_AN_AUTH_TOKEN") {
+            res.status(401).json({ error: "Unauthorized" });
+            return;
+        }
+        if (validation !== true) {
+            res.status(400).json({ error: "Bad Request." });
+            return;
+        }
+        const user = await users.getUserByAuthToken(authToken);
+        const { title, description, genreId, price, platformIds } = req.body;
+        Logger.info("platforms: " + platformIds);
+        const existingTitle = await game.getGameByTitle(title);
+        const existingGenre = await game.getGameByGenre(genreId);
+        if (existingTitle) {
+            res.status(403).json({ error: "Forbidden. Game title already exists" });
+            return;
+        }
+        if (!existingGenre) {
+            res.status(403).json({ error: "Forbidden. Genre must already exists" });
+            return;
+        }
+        for (const platform of platformIds) {
+            const gameForPlatform = await game.getGameForPlatform(platform);
+            Logger.info("gameForPlatform: " + gameForPlatform)
+            if (!gameForPlatform) {
+                res.status(400).json({error: "Platforms must exists"});
+                return;
+            }
+        }
+        const gameId = await game.newGame(user.id, title, description, price, genreId);
+        await game.newPlatformIds(gameId, platformIds);
+        res.status(201).send({gameId});
+        return;
     } catch (err) {
         Logger.error(err);
         res.statusMessage = "Internal Server Error";
