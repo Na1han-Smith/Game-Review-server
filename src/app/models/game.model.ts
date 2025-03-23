@@ -57,6 +57,19 @@ WHERE id = ?`;
     return result;
 };
 
+const setPlatformIds = async (gameId: number, platformIds: number[]): Promise<any> => {
+    Logger.info(`Updating platforms for game ID ${gameId}`);
+    const conn = await getPool().getConnection();
+    // Delete existing platform associations
+    await conn.query(`DELETE FROM game_platform WHERE game_id = ?`, [gameId]);
+    // Insert new platform associations
+    if (platformIds.length > 0) {
+        const values = platformIds.map(id => [gameId, id]);
+        await conn.query(`INSERT INTO game_platform (game_id, platform_id) VALUES ?`, [values]);
+    }
+    await conn.release();
+};
+
 const getGameByTitle = async (title: string): Promise<Game | null> => {
     Logger.info(`Checking for game with title: ${title}`);
     const conn = await getPool().getConnection();
@@ -66,4 +79,72 @@ const getGameByTitle = async (title: string): Promise<Game | null> => {
     return rows.length > 0 ? rows[0] : null;
 };
 
-export { getGenres, getPlatforms, removeGame, getGame, getReview, setGame, getGameByTitle };
+const getGameInfo = async (gameId: number): Promise<any | null> => {
+    Logger.info(`Fetching game with ID ${gameId}`);
+    const conn = await getPool().getConnection();
+
+    const query = `
+        SELECT
+            g.id AS gameId,
+            g.title,
+            g.description,
+            g.genre_id AS genreId,
+            g.creation_date AS creationDate,
+            g.creator_id AS creatorId,
+            g.price,
+            u.first_name AS creatorFirstName,
+            u.last_name AS creatorLastName,
+            (
+                SELECT AVG(rating)
+                FROM game_review
+                WHERE game_id = g.id
+            ) AS rating,
+            (
+                SELECT COUNT(*)
+                FROM wishlist
+                WHERE game_id = g.id
+            ) AS numberOfWishlists,
+            (
+                SELECT COUNT(*)
+                FROM owned
+                WHERE game_id = g.id
+            ) AS numberOfOwners
+        FROM game g
+                 JOIN user u ON g.creator_id = u.id
+                 JOIN genre gen ON g.genre_id = gen.id
+        WHERE g.id = ?`;
+
+    const [gameData]: [any[]] = await conn.query(query, [gameId]);
+
+    if (!gameData.length) {
+        await conn.release();
+        return null;
+    }
+
+    const platformQuery = `
+        SELECT p.id AS platformId
+        FROM game_platforms gp
+                 JOIN platform p ON gp.platform_id = p.id
+        WHERE gp.game_id = ?`;
+
+    const [platformRows]: [{ platformId: number }[]] = await conn.query(platformQuery, [gameId]);
+    await conn.release();
+
+    return {
+        gameId: gameData[0].gameId,
+        title: gameData[0].title,
+        description: gameData[0].description,
+        genreId: gameData[0].genreId,
+        creationDate: gameData[0].creationDate,
+        creatorId: gameData[0].creatorId,
+        price: gameData[0].price,
+        creatorFirstName: gameData[0].creatorFirstName,
+        creatorLastName: gameData[0].creatorLastName,
+        rating: gameData[0].rating ? Number(gameData[0].rating) : 0,
+        platformIds: platformRows.map((row: { platformId: number }) => row.platformId),
+        numberOfWishlists: gameData[0].numberOfWishlists,
+        numberOfOwners: gameData[0].numberOfOwners
+    };
+};
+
+export { getGenres, getPlatforms, removeGame, getGame, getReview, setGame, getGameByTitle, setPlatformIds, getGameInfo };

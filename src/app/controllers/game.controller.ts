@@ -2,9 +2,9 @@ import {Request, Response} from "express";
 import Logger from "../../config/logger";
 import * as game from '../models/game.model';
 import * as users from "../models/user.model";
-import * as gameAction from "../models/game.action.model";
 import {validate} from "../services/validator";
 import * as schemas from "../resources/schemas.json";
+import {getGameInfo} from "../models/game.model";
 
 
 const getAllGames = async(req: Request, res: Response): Promise<void> => {
@@ -20,8 +20,19 @@ const getAllGames = async(req: Request, res: Response): Promise<void> => {
 
 const getGame = async(req: Request, res: Response): Promise<void> => {
     try {
-        res.statusMessage = "Not Implemented";
-        res.status(501).send();
+        const gameId = parseInt(req.params.id, 10);
+        if (isNaN(gameId)) {
+            res.status(400).json({error: "Bad request."});
+            return;
+        }
+        const getOneGame = await game.getGame(gameId);
+        if (!getOneGame[0]) {
+            res.status(404).json({error: "Not Found. No game with id"});
+            return;
+        }
+        const gameInfo = await game.getGameInfo(gameId);
+        res.status(200).send(gameInfo);
+        return;
     } catch (err) {
         Logger.error(err);
         res.statusMessage = "Internal Server Error";
@@ -40,7 +51,6 @@ const addGame = async(req: Request, res: Response): Promise<void> => {
     }
 }
 
-
 const editGame = async(req: Request, res: Response): Promise<void> => {
     try {
         const authToken = req.header("X-Authorization");
@@ -56,7 +66,6 @@ const editGame = async(req: Request, res: Response): Promise<void> => {
             return;
         }
         const gameToUpdate = await game.getGame(gameId);
-        const gameReviews = await game.getReview(gameId);
         if (!gameToUpdate[0]) {
             res.status(404).json({ error: "Not Found. No game found with id" });
             return;
@@ -65,22 +74,18 @@ const editGame = async(req: Request, res: Response): Promise<void> => {
             res.status(403).json({ error: "Forbidden. Only the creator of a game may change it" });
             return;
         }
-        if (!gameReviews) {
-            res.status(403).json({ error: "Forbidden. Can not delete a game with one or more reviews" });
-            return;
-        }
         if (!authToken) {
             res.status(401).json({ error: "Unauthorized" });
             return;
         }
-        const { title, description, price, genreId } = req.body;
+        const { title, description, genreId, price, platforms } = req.body;
         const existingTitle = await game.getGameByTitle(title);
         if (existingTitle) {
             res.status(403).json({ error: "Game title already exists" });
             return;
         }
         await game.setGame(gameId, title, description, price, genreId);
-        // todo: set game platformIDs
+        await game.setPlatformIds(gameId, platforms)
         res.status(200).send({message: "OK"});
         return;
     } catch (err) {

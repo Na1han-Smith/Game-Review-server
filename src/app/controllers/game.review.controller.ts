@@ -18,6 +18,10 @@ const getGameReviews = async (req: Request, res: Response): Promise<void> => {
             res.status(400).json({ error: "Bad request." });
             return;
         }
+        if (!game[0]) {
+            res.status(404).json({ error: "Not Found. No game found with id" });
+            return;
+        }
         const gameReviews = await gameReview.getGameReviews(gameId);
 
         res.status(200).json(gameReviews);
