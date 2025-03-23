@@ -4,8 +4,6 @@ import * as game from '../models/game.model';
 import * as users from "../models/user.model";
 import {validate} from "../services/validator";
 import * as schemas from "../resources/schemas.json";
-import {getGameInfo} from "../models/game.model";
-
 
 const getAllGames = async(req: Request, res: Response): Promise<void> => {
     try {
